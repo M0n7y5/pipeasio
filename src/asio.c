@@ -2548,7 +2548,9 @@ sample_rate_callback(audio_nframes_t nframes, void *arg)
      * Running, and the backend will not repeat a stable rate.  GetSampleRate
      * must report the measured graph rate regardless of delivery. */
     atomic_store_explicit(&This->host_sample_rate, nframes, memory_order_release);
-    if (pipeasio_host_call_begin(This, PIPEASIO_HOST_SAMPLE_RATE, &token))
+    /* JUCE resets the driver on every sampleRateChanged (issue #44). */
+    if (pipeasio_host_call_begin(This, PIPEASIO_HOST_SAMPLE_RATE, &token)
+        && nframes != atomic_load_explicit(&This->host_announced_rate, memory_order_acquire))
     {
         atomic_store_explicit(&This->host_announced_rate, nframes, memory_order_release);
         pipeasio_host_call_sample_rate(&token, nframes);

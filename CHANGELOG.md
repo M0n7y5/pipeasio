@@ -4,6 +4,17 @@ All notable changes to PipeASIO are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- JUCE hosts such as the Neural DSP standalone apps could restart the driver
+  about every half second for up to a minute and a half after launch, cutting
+  the audio each time (#44). The driver told the host the sample rate had
+  changed whenever a stream started, even when the rate was the one the host
+  had just read, and JUCE resets the device on every such notice. The driver
+  now sends it only for a rate the host has not seen.
+
 ## [1.10.0] - 2026-09-29
 
 ### Added
