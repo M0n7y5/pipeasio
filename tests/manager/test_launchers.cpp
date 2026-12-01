@@ -858,6 +858,48 @@ static void steamLaunchOptions()
           == QJsonObject({{"A", "1"}, {"B", "two words"}}));
 }
 
+// A NixOS extraCompatPackages tool: the store directory is the tool itself.
+// Game 450 is set to Nix Store Proton and its prefix last ran this directory.
+static QString nixProton(Fixture &f, const QString &declared)
+{
+    f.steam();
+    const QString tool = f.home + "/nix/store/0abc-proton-ge-bin-10-15-steamcompattool";
+    writeFile(tool + "/compatibilitytool.vdf", QStringLiteral(
+        "\"compatibilitytools\"\n{\n  \"compat_tools\"\n  {\n    \"%1\"\n"
+        "    {\n      \"install_path\" \".\"\n      \"display_name\" \"%1\"\n    }\n  }\n}\n").arg(declared).toUtf8());
+    f.executable(tool + "/proton");
+    writeFile(f.data + "/Steam/config/config.vdf",
+        "\"InstallConfigStore\" { \"Software\" { \"valve\" { \"Steam\" { \"CompatToolMapping\" {\n"
+        "  \"450\" { \"name\" \"Nix Store Proton\" }\n"
+        "} } } } }\n");
+    writeFile(f.data + "/Steam/steamapps/compatdata/450/config_info",
+        ("GE-Proton10-15\n" + tool + "/files/share/fonts/\n" + tool + "/files/lib/\n").toUtf8());
+    return tool;
+}
+
+static void steamExtraPathToolDirectory()
+{
+    Fixture f;
+    const QString tool = nixProton(f, "Nix Store Proton");
+    QFile::remove(f.data + "/Steam/steamapps/compatdata/450/config_info");
+    qputenv("STEAM_EXTRA_COMPAT_TOOLS_PATHS", tool.toUtf8());
+    CHECK(steamTarget("450").value("runner") == f.home + "/nix/store/0abc-proton-ge-bin-10-15-steamcompattool");
+}
+
+static void steamLastProtonWithSelectedName()
+{
+    Fixture f;
+    nixProton(f, "Nix Store Proton");
+    CHECK(steamTarget("450").value("runner") == f.home + "/nix/store/0abc-proton-ge-bin-10-15-steamcompattool");
+}
+
+static void steamLastProtonWithOtherName()
+{
+    Fixture f;
+    nixProton(f, "Other Proton");
+    CHECK(steamTarget("450").value("error").toString().contains("is not installed: Nix Store Proton."));
+}
+
 int main(int argc, char **argv)
 {
     QCoreApplication application(argc, argv);
@@ -904,6 +946,9 @@ int main(int argc, char **argv)
         {"Steam configuration corruption", steamConfigCorruption},
         {"Steam child context", steamChildContext},
         {"Steam launch options", steamLaunchOptions},
+        {"Steam extra path tool directory", steamExtraPathToolDirectory},
+        {"Steam last Proton with the selected name", steamLastProtonWithSelectedName},
+        {"Steam last Proton with another name", steamLastProtonWithOtherName},
     };
     for (const auto &test : tests)
     {

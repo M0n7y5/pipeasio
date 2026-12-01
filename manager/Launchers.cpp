@@ -869,6 +869,31 @@ steamLibraries(const QString &root)
     return result;
 }
 
+QHash<QString, QString>
+declaredSteamTools(const QString &directory)
+{
+    QJsonObject declared;
+    try
+    {
+        declared = vdfValue(loadVdf(directory + "/compatibilitytool.vdf"),
+                            { "compatibilitytools", "compat_tools" })
+                           .toObject();
+    }
+    catch (const Error &)
+    {
+        return {};
+    }
+    QHash<QString, QString> result;
+    for (auto it = declared.begin(); it != declared.end(); ++it)
+    {
+        const QString path = QDir::cleanPath(QDir(directory).absoluteFilePath(
+                vdfValue(it.value(), { "install_path" }).toString(".")));
+        if (QFileInfo(path + "/proton").isFile())
+            result.insert(it.key(), path);
+    }
+    return result;
+}
+
 // Custom compatibility tools declare their Steam names in
 // compatibilitytool.vdf. The first directory Steam searches wins.
 QHash<QString, QString>
@@ -884,30 +909,20 @@ customSteamTools(const QString &root)
                 << "/usr/share/steam/compatibilitytools.d";
     QHash<QString, QString> result;
     for (const auto &directory : directories)
+    {
+        // NixOS lists each tool directory itself, not a directory of tools.
+        QStringList tools{ directory };
         for (const auto &tool :
              QDir(directory).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name))
+            tools << tool.absoluteFilePath();
+        for (const auto &tool : tools)
         {
-            QJsonObject declared;
-            try
-            {
-                declared = vdfValue(loadVdf(tool.absoluteFilePath() + "/compatibilitytool.vdf"),
-                                    { "compatibilitytools", "compat_tools" })
-                                   .toObject();
-            }
-            catch (const Error &)
-            {
-                continue;
-            }
+            const auto declared = declaredSteamTools(tool);
             for (auto it = declared.begin(); it != declared.end(); ++it)
-            {
-                const QString path = QDir::cleanPath(
-                        QDir(tool.absoluteFilePath())
-                                .absoluteFilePath(
-                                        vdfValue(it.value(), { "install_path" }).toString(".")));
-                if (!result.contains(it.key()) && QFileInfo(path + "/proton").isFile())
-                    result.insert(it.key(), path);
-            }
+                if (!result.contains(it.key()))
+                    result.insert(it.key(), it.value());
         }
+    }
     return result;
 }
 
@@ -936,19 +951,8 @@ QString
 steamRunner(const QString &tool, const QHash<QString, QString> &custom,
             const QHash<QString, QString> &valve, const QString &compatdata)
 {
-    if (!tool.isEmpty())
-    {
-        if (custom.contains(tool))
-            return absolutePath(custom.value(tool));
-        const QString name = valveToolAppName(tool);
-        if (!name.isEmpty() && valve.contains(name))
-            return absolutePath(valve.value(name));
-        throw Error("The Proton selected for this game in Steam is not installed: " + tool
-                    + ". Choose an installed one in the game's Properties > Compatibility, or "
-                      "launch the game once so Steam downloads it, then refresh.");
-    }
-    // Without a per-game choice Steam picks the Proton itself, and the prefix
-    // records the one it last ran: its fonts directory is config_info's second line.
+    // The prefix records the Proton it last ran: its fonts directory is
+    // config_info's second line.
     static const QRegularExpression fonts(QStringLiteral("^(/.+)/(?:files|dist)/share/fonts/?$"));
     QString                         line;
     try
@@ -961,9 +965,29 @@ steamRunner(const QString &tool, const QHash<QString, QString> &custom,
     catch (const Error &)
     {
     }
-    const auto match = fonts.match(line);
-    if (match.hasMatch() && QFileInfo(match.captured(1) + "/proton").isFile())
-        return absolutePath(match.captured(1));
+    const auto    match = fonts.match(line);
+    const QString last  = match.hasMatch() && QFileInfo(match.captured(1) + "/proton").isFile()
+                                  ? match.captured(1)
+                                  : QString();
+    if (!tool.isEmpty())
+    {
+        if (custom.contains(tool))
+            return absolutePath(custom.value(tool));
+        const QString name = valveToolAppName(tool);
+        if (!name.isEmpty() && valve.contains(name))
+            return absolutePath(valve.value(name));
+        // A manager started outside Steam may not see the paths Steam searches.
+        // The last Proton stands in only under the selected name, so a
+        // different Proton is never run in its place.
+        if (!last.isEmpty() && declaredSteamTools(last).contains(tool))
+            return absolutePath(last);
+        throw Error("The Proton selected for this game in Steam is not installed: " + tool
+                    + ". Choose an installed one in the game's Properties > Compatibility, or "
+                      "launch the game once so Steam downloads it, then refresh.");
+    }
+    // Without a per-game choice Steam picks the Proton itself.
+    if (!last.isEmpty())
+        return absolutePath(last);
     throw Error("Cannot tell which Proton runs this game. Choose one in the game's Properties > "
                 "Compatibility, launch the game once, then refresh.");
 }

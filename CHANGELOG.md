@@ -14,6 +14,12 @@ follow [Semantic Versioning](https://semver.org/).
   changed whenever a stream started, even when the rate was the one the host
   had just read, and JUCE resets the device on every such notice. The driver
   now sends it only for a rate the host has not seen.
+- PipeASIO Manager listed Steam games set to a Proton from NixOS
+  `programs.steam.extraCompatPackages`, such as GE-Proton, as unavailable,
+  saying the selected Proton was not installed (#45). The manager now finds a
+  Proton whose directory is listed directly in `STEAM_EXTRA_COMPAT_TOOLS_PATHS`.
+  NixOS sets that variable only for Steam itself, so a manager started outside
+  Steam recognises the Proton only after the game has run once with it.
 
 ## [1.10.0] - 2026-09-29
 
