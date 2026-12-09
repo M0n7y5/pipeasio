@@ -6,6 +6,11 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The driver now writes the reason to the log when it fails to start, so a
+  failed start is diagnosable from the terminal output.
+
 ### Fixed
 
 - JUCE hosts such as the Neural DSP standalone apps could restart the driver

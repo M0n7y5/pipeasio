@@ -1149,6 +1149,7 @@ set_last_error(IPipeASIOImpl *This, const char *fmt, ...)
     vsnprintf(message, sizeof message, fmt, args);
     va_end(args);
     message[sizeof message - 1] = '\0';
+    ERR("%s\n", message);
 
     EnterCriticalSection(&This->config_lock);
     memcpy(This->pipeasio_last_error, message, sizeof message);
