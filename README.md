@@ -749,15 +749,19 @@ target device drives the cycle). The sample rate follows the graph unless pinned
 with `sample_rate`, in which case `PW_KEY_NODE_FORCE_RATE` is set.
 
 Settings live in a flat INI file at `$XDG_CONFIG_HOME/pipeasio/config.ini`
-(fallback `~/.config/pipeasio/config.ini`). The driver reads it at startup and
-re-reads it while running, so saving in the settings panel applies within about a
-second without reselecting the driver or restarting the host. Every option can
+(fallback `~/.config/pipeasio/config.ini`). The driver reads it at startup. While
+the host has buffers open it re-reads it about once a second and, on a saved
+change, asks the host to reset. The change applies when the host rebuilds its
+buffers, so a host that ignores reset requests keeps the old values until it next
+does. `inputs`, `outputs`, `node_name`, and anything saved while the host has no
+buffers open need the driver reselected or the host restarted. Every option can
 also be overridden by an environment variable. A missing file means built-in
 defaults, and unknown keys are ignored. The file has a single `[pipeasio]`
 section.
 
 ### inputs / outputs
-Number of PipeWire DSP ports PipeASIO opens. Default 2 / 2.
+Number of PipeWire DSP ports PipeASIO opens. Default 2 / 2. Applies on the next
+driver start.
 Env: `PIPEASIO_NUMBER_INPUTS`, `PIPEASIO_NUMBER_OUTPUTS`.
 
 ### auto_connect
@@ -816,7 +820,7 @@ resampling, and either way you may get xruns.
 
 ### node_name
 Overrides the PipeWire client/node name (otherwise derived from the host program
-name).
+name). Applies on the next driver start.
 Env: `PIPEASIO_CLIENT_NAME`.
 
 ### realtime
