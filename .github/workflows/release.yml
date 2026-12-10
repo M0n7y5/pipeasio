@@ -187,7 +187,7 @@ jobs:
 
       - name: Write BUILD-INFO.txt
         run: |
-          glibc=$(ldd --version | head -1 | grep -oE '[0-9]+\.[0-9]+$')
+          glibc=$(ldd --version | awk 'NR==1 {print $NF}')
           pipewire=$(pkg-config --modversion libpipewire-0.3)
           if grep -q 'ARM64 front end: ARM64X' configure.log; then
             form="ARM64X hybrid: native ARM64 hosts and x86_64 hosts under FEX"

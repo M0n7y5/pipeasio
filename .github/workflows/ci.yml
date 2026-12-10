@@ -253,7 +253,7 @@ jobs:
           PIPEASIO_PREFIX="$HOME/.local" "$HOME/.local/bin/pipeasio-register" 2>&1 | tee regsvr.log
           grep -q 'Successfully registered' regsvr.log
           grep -q 'aarch64-windows/pipeasio64.dll' regsvr.log
-          wine reg query 'HKLM\Software\ASIO\PipeASIO' | grep -q 2D3CA9E2
+          wine reg query 'HKLM\Software\ASIO\PipeASIO' | grep 2D3CA9E2 >/dev/null
           wineserver -w
       - name: Show test log on failure
         if: failure()
@@ -324,7 +324,7 @@ jobs:
           wineboot --init
           PIPEASIO_PREFIX="$HOME/.local" "$HOME/.local/bin/pipeasio-register" 2>&1 | tee regsvr.log
           grep -q 'Successfully registered' regsvr.log
-          wine reg query 'HKLM\Software\ASIO\PipeASIO' | grep -q 2D3CA9E2
+          wine reg query 'HKLM\Software\ASIO\PipeASIO' | grep 2D3CA9E2 >/dev/null
           wineserver -w
       - name: Load the driver from an x86_64 and an aarch64 program
         run: |
@@ -346,7 +346,7 @@ jobs:
             grep -q 'got IPipeASIO' "$log"
             grep -q "${half} half of the ARM64X front end" "$log"
             grep -q "commit $(printf %.7s "$GITHUB_SHA")" "$log"
-            grep 'Init failed:' "$log" | grep -qi pipewire
+            grep 'Init failed:' "$log" | grep -i pipewire >/dev/null
           done
           wineserver -w
       - name: Show test log on failure
