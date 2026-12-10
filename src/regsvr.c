@@ -256,15 +256,29 @@ register_coclasses(struct regsvr_coclass const *list)
 
         if (list->ips32)
         {
-            HKEY ips32_key;
+            HKEY   ips32_key;
+            char   ips32_path[MAX_PATH];
+            LPCSTR ips32 = list->ips32;
+            /* Apps that call SetDefaultDllDirectories cannot load a bare name (#41). */
+#ifdef _WIN64
+            UINT dir_len = GetSystemDirectoryA(ips32_path, MAX_PATH);
+#else
+            UINT dir_len = GetSystemWow64DirectoryA(ips32_path, MAX_PATH);
+#endif
+            if (dir_len && dir_len + 1 + lstrlenA(list->ips32) < MAX_PATH)
+            {
+                ips32_path[dir_len] = '\\';
+                lstrcpyA(ips32_path + dir_len + 1, list->ips32);
+                ips32 = ips32_path;
+            }
 
             res = RegCreateKeyExW(clsid_key, ips32_keyname, 0, NULL, 0, KEY_READ | KEY_WRITE, NULL,
                                   &ips32_key, NULL);
             if (res != ERROR_SUCCESS)
                 goto error_close_clsid_key;
 
-            res = RegSetValueExA(ips32_key, NULL, 0, REG_SZ, (const BYTE *)list->ips32,
-                                 lstrlenA(list->ips32) + 1);
+            res = RegSetValueExA(ips32_key, NULL, 0, REG_SZ, (const BYTE *)ips32,
+                                 lstrlenA(ips32) + 1);
             if (res == ERROR_SUCCESS && list->ips32_tmodel)
                 res = RegSetValueExA(ips32_key, tmodel_valuename, 0, REG_SZ,
                                      (const BYTE *)list->ips32_tmodel,

@@ -25,6 +25,10 @@ follow [Semantic Versioning](https://semver.org/).
   Proton whose directory is listed directly in `STEAM_EXTRA_COMPAT_TOOLS_PATHS`.
   NixOS sets that variable only for Steam itself, so a manager started outside
   Steam recognises the Proton only after the game has run once with it.
+- Apps that restrict their DLL search directories, such as KaleidBeat, could
+  not load the driver because it was registered by bare file name. It is now
+  registered by full path. Existing prefixes need a reinstall from the manager
+  or a rerun of `pipeasio-register` (#41).
 
 ## [1.10.0] - 2026-09-29
 
