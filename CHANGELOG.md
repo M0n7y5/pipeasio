@@ -29,6 +29,8 @@ follow [Semantic Versioning](https://semver.org/).
   not load the driver because it was registered by bare file name. It is now
   registered by full path. Existing prefixes need a reinstall from the manager
   or a rerun of `pipeasio-register` (#41).
+- PipeASIO Manager saved new manual Wine and Steam environment files readable
+  by other users when built with Qt 6.12. It now creates them owner-only.
 
 ## [1.10.0] - 2026-09-29
 

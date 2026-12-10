@@ -1330,7 +1330,8 @@ atomicUpdate(const QString &path, const QJsonObject &target,
     file.setDirectWriteFallback(false);
     if (!file.open(QIODevice::WriteOnly))
         throw Error("Cannot stage launcher configuration " + path + ": " + file.errorString());
-    if (::fchmod(file.handle(), before.exists ? before.status.st_mode & 0777 : 0600) != 0
+    if ((before.exists ? ::fchmod(file.handle(), before.status.st_mode & 0777) != 0
+                       : !file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner))
         || file.write(after) != after.size() || !file.flush())
         throw Error("Cannot write launcher configuration " + path);
     quiescent(target);
